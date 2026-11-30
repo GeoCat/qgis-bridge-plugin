@@ -25,7 +25,7 @@ class GeoServerWidget(ServerWidgetBase, BASE, WIDGET):
         self.dsWorker = None
         self.setupUi(self)
 
-        self.geoserverAuth = gui.getBasicAuthSelectWidget(self)
+        self.geoserverAuth = gui.getBasicOrOAuth2SelectWidget(self)
         self.geoserverAuth.selectedConfigIdChanged.connect(self.setDirty)
         self.addAuthWidget()
 
