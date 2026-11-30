@@ -2,12 +2,13 @@ import json
 from abc import ABC, abstractmethod
 from importlib import import_module
 from pathlib import Path
-from typing import Union, Iterable, Dict
+from typing import Union, Iterable, Dict, Optional
 from urllib.parse import urlparse
 
 import requests
 from requests.auth import HTTPBasicAuth
 from qgis.PyQt.QtGui import QPixmap, QIcon
+from qgis.PyQt.QtNetwork import QNetworkRequest
 from qgis.core import (
     QgsAuthMethodConfig,
     QgsApplication,
@@ -133,6 +134,27 @@ class ServerBase(AbstractServer, FeedbackMixin, ABC):
             self._username = auth_config.config('username')
             self._password = auth_config.config('password')
         return self._username, self._password
+
+    def getOAuth2Header(self) -> Optional[str]:
+        """ Returns the `Authorization` header value if the auth config uses the QGIS OAuth2 method, else None.
+        QGIS adds (and refreshes) the access token itself.
+
+        :raises RequestException:   If the OAuth2 config does not put the token in the request header.
+        """
+        auth_mgr = QgsApplication.authManager()
+        auth_config = QgsAuthMethodConfig()
+        if not auth_mgr.loadAuthenticationConfig(self.authId, auth_config, False):  # noqa
+            return None
+        if auth_config.method() != "OAuth2":
+            return None
+        qt_request = QNetworkRequest()
+        auth_mgr.updateNetworkRequest(qt_request, self.authId)  # noqa
+        header = bytes(qt_request.rawHeader(b"Authorization")).decode()
+        if not header:
+            raise requests.exceptions.RequestException(
+                f"OAuth2 configuration '{self.authId}' did not provide an Authorization header "
+                f"(is the access method set to 'Header'?)")
+        return header
 
     @property
     def serverName(self):
@@ -265,9 +287,13 @@ class CatalogServerBase(ServerBase, ABC):
             req_method = getattr(session, method.casefold())
         else:
             # Perform a regular request on temp session with basic auth if credentials were set
-            user, pwd = self.getCredentials()
-            if user and pwd:
-                auth = HTTPBasicAuth(user, pwd)
+            oauth2_header = self.getOAuth2Header()
+            if oauth2_header:
+                headers["Authorization"] = oauth2_header
+            else:
+                user, pwd = self.getCredentials()
+                if user and pwd:
+                    auth = HTTPBasicAuth(user, pwd)
             with BridgeSession() as session:
                 req_method = getattr(session, method.casefold())
 
