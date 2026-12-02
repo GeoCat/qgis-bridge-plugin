@@ -64,6 +64,9 @@ The URL can point to the GeoServer base URL (e.g. `http://localhost:8080/geoserv
 If required, you can create and publish Mapbox styles for vector tiles. Mapbox styles and sprite sheets will be processed
 after all layers were successfully published to GeoServer.
 
+Enable **Keep existing workspace content when publishing** if other users or processes also publish into the workspace.
+{{ short_name }} then does not clear the workspace before it publishes. See [Publishing](publish.md).
+
 Click **Test Connection** to verify that the connection can be established.
 
 You also need to specify how the layer data should be stored. Three different storage methods are available:

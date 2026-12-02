@@ -36,6 +36,7 @@ class GeoserverServer(DataCatalogServerBase):
     postgisdb: str = None
     useOriginalDataSource: bool = False
     useVectorTiles: bool = False
+    keepWorkspace: bool = False
 
     def __init__(self, name, authid="", url="", **options):
         """
@@ -49,6 +50,8 @@ class GeoserverServer(DataCatalogServerBase):
         :param useOriginalDataSource:   Set to True if original data source should be used.
                                         This means that no data will be uploaded.
         :param useVectorTiles:          Set to True if vector tiles need to be published.
+        :param keepWorkspace:           Set to True to publish into an existing workspace without clearing it,
+                                        e.g. a workspace that other users share.
         """
         super().__init__(name, authid, url, **options)
         self._workspace = None
@@ -120,7 +123,7 @@ class GeoserverServer(DataCatalogServerBase):
         return self._apiurl
 
     def prepareForPublishing(self, only_symbology: bool):
-        if not only_symbology:
+        if not only_symbology and not self.keepWorkspace:
             self.clearWorkspace()
         self._ensureWorkspaceExists()
 
@@ -1300,8 +1303,15 @@ class GeoserverServer(DataCatalogServerBase):
         self.request(url, data=workspace_settings, method="put")
 
     def _ensureWorkspaceExists(self):
-        if not self.workspaceExists():
+        if self.workspaceExists():
+            return
+        try:
             self._createWorkspace()
+        except HTTPError as e:
+            if e.response is None or e.response.status_code != 403:
+                raise
+            raise Exception(f"You may not create the workspace '{self.workspace}'. Save the QGIS project with "
+                            f"the name of a workspace you may use: {', '.join(self.getWorkspaces()) or 'none'}")
 
     def getWorkspaces(self) -> list:
         """ Returns a list of workspace names from GeoServer. """
@@ -1452,7 +1462,7 @@ class GeoserverServer(DataCatalogServerBase):
         if not self.workspace:
             errors.add("QGIS project must be saved before publishing layers to GeoServer.\n"
                        "Project name preferably is ASCII only, starts with a letter, and consists of letters, numbers, or .-_")  # noqa
-        elif not only_symbology and self.workspaceExists():
+        elif not only_symbology and not self.keepWorkspace and self.workspaceExists():
             message = f"A workspace named '{self.workspace}' already exists.\n" + \
                       f"If you continue the workspace will be cleared and recreated.\n" + \
                       f"Do you wish to proceed?"

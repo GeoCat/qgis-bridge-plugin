@@ -98,9 +98,7 @@ The styles of the selected (checked) layers will then be updated, but no layer d
 For more information about how {{ short_name }} handles symbology, please read the [Supported Symbology](supported_symbology.md) section.
 
 !!! warning
-    **It is currently not possible to add layers to an existing workspace.**
-
-    Each time you publish layers to a GeoServer workspace that already exists, that workspace will be purged and recreated.
+    By default, each time you publish layers to a GeoServer workspace that already exists, that workspace will be purged and recreated.
     {{ short_name }} will warn you if this is about to happen:
 
     ![Workspace warning](img/publish_workspace_warning.png)
@@ -111,6 +109,10 @@ For more information about how {{ short_name }} handles symbology, please read t
     If you do not want to clear the entire workspace and keep the old one, you could rename your QGIS project or save it
     under a different name and re-publish the layers. This will create a new workspace on the server using the default settings,
     and preserve the old one.
+
+    To add layers to an existing workspace without clearing it, enable **Keep existing workspace content when publishing**
+    in the [GeoServer connection](server_configuration.md). {{ short_name }} then only creates the workspace if it is missing.
+    Layers that are not in the QGIS project stay on the server.
 
 ## View published layers on server(s)
 

@@ -41,6 +41,7 @@ class GeoServerWidget(ServerWidgetBase, BASE, WIDGET):
         self.txtGeoserverUrl.textChanged.connect(self.setDirty)
         self.chkUseOriginalDataSource.stateChanged.connect(self.setDirty)
         self.chkUseVectorTiles.stateChanged.connect(self.setDirty)
+        self.chkKeepWorkspace.stateChanged.connect(self.setDirty)
         self.comboGeoserverDatabase.currentIndexChanged.connect(self.setDirty)
 
     def createServerInstance(self):
@@ -65,7 +66,8 @@ class GeoServerWidget(ServerWidgetBase, BASE, WIDGET):
                 storage=storage,
                 postgisdb=db,
                 useOriginalDataSource=self.chkUseOriginalDataSource.isChecked(),
-                useVectorTiles=self.chkUseVectorTiles.isChecked()
+                useVectorTiles=self.chkUseVectorTiles.isChecked(),
+                keepWorkspace=self.chkKeepWorkspace.isChecked()
             )
         except Exception as e:
             self.parent.logError(f"Failed to create {self.serverType.getLabel()} instance: {e}")
@@ -83,6 +85,7 @@ class GeoServerWidget(ServerWidgetBase, BASE, WIDGET):
         self.datastoreChanged(GeoserverStorage.FILE_BASED)
         self.chkUseOriginalDataSource.setChecked(False)
         self.chkUseVectorTiles.setChecked(False)
+        self.chkKeepWorkspace.setChecked(False)
         self.comboStorageType.blockSignals(False)
 
     def loadFromInstance(self, server):
@@ -97,6 +100,7 @@ class GeoServerWidget(ServerWidgetBase, BASE, WIDGET):
         self.datastoreChanged(server.storage, server.postgisdb)
         self.chkUseOriginalDataSource.setChecked(server.useOriginalDataSource)
         self.chkUseVectorTiles.setChecked(server.useVectorTiles)
+        self.chkKeepWorkspace.setChecked(server.keepWorkspace)
         self.comboStorageType.blockSignals(False)
 
         # After the data has loaded, the form is "clean"
