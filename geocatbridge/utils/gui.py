@@ -113,6 +113,13 @@ def getBasicAuthSelectWidget(parent: QWidget) -> QgsAuthConfigSelect:
     return QgsAuthConfigSelect(parent, "proxy")
 
 
+def getBasicOrOAuth2SelectWidget(parent: QWidget) -> QgsAuthConfigSelect:
+    """ Returns a QgsAuthConfigSelect widget for selecting a Basic or OAuth2 authentication configuration. """
+    # The "ows" provider is supported by both methods, but also lists other methods (e.g. PKI),
+    # which getOAuth2Header() and getCredentials() do not handle.
+    return QgsAuthConfigSelect(parent, "ows")
+
+
 class BackgroundWorker(QtCore.QObject):
     """ This class can be used to process multiple items using a function on a separate thread."""
     progress = QtCore.pyqtSignal(int)
